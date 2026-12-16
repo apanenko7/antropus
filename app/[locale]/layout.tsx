@@ -26,7 +26,14 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
   return {
     title: { default: `${t.siteName} — ${t.tagline}`, template: `%s · ${t.siteName}` },
     description: t.home.heroText,
-    icons: { apple: "/icons/apple-touch-icon.png" },
+    // An explicit `icons` replaces the link Next would add for app/icon.svg, so every icon is listed here.
+    icons: {
+      icon: [
+        { url: "/favicon.ico", sizes: "48x48" },
+        { url: "/icon.svg", type: "image/svg+xml", sizes: "any" },
+      ],
+      apple: "/icons/apple-touch-icon.png",
+    },
   };
 }
 

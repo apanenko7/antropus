@@ -123,6 +123,11 @@ export const WarnIcon = (p: IconProps) => (
     <path d="M12 10v4M12 17h.01" />
   </Svg>
 );
+export const GripIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" strokeWidth={3} />
+  </Svg>
+);
 export const ChevronUpIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="m6 15 6-6 6 6" />

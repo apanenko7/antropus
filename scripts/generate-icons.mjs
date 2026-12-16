@@ -1,6 +1,6 @@
 // Generates PNG icons for the web manifest / Android app and the Google Play store graphics from app/icon.svg.
 // Run: pnpm icons. Re-run after changing the logo or the site name (the feature graphic shows the name).
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -36,6 +36,26 @@ await square(join(icons, "icon-192.png"), 192, { scale: 0.92 });
 await square(join(icons, "icon-512.png"), 512, { scale: 0.92 });
 await square(join(icons, "maskable-512.png"), 512, { scale: 0.62, background: BG });
 await square(join(icons, "apple-touch-icon.png"), 180, { scale: 0.74, background: BG });
+
+// Browser tab icon: an .ico container with PNG images inside. Browsers with SVG favicon support use app/icon.svg instead.
+const icoSizes = [16, 32, 48];
+const icoImages = await Promise.all(icoSizes.map(logoPng));
+const icoHeader = Buffer.alloc(6 + 16 * icoSizes.length);
+icoHeader.writeUInt16LE(1, 2); // type: icon
+icoHeader.writeUInt16LE(icoSizes.length, 4);
+let icoOffset = icoHeader.length;
+icoSizes.forEach((size, i) => {
+  const entry = 6 + 16 * i;
+  icoHeader.writeUInt8(size, entry);
+  icoHeader.writeUInt8(size, entry + 1);
+  icoHeader.writeUInt16LE(1, entry + 4); // colour planes
+  icoHeader.writeUInt16LE(32, entry + 6); // bits per pixel
+  icoHeader.writeUInt32LE(icoImages[i].length, entry + 8);
+  icoHeader.writeUInt32LE(icoOffset, entry + 12);
+  icoOffset += icoImages[i].length;
+});
+writeFileSync(join(root, "public/favicon.ico"), Buffer.concat([icoHeader, ...icoImages]));
+console.log("wrote ./public/favicon.ico");
 
 // Google Play: 512x512 hi-res icon (opaque, Play rounds the corners itself) and the 1024x500 feature graphic.
 await square(join(store, "play-icon-512.png"), 512, { scale: 0.72, background: BG });

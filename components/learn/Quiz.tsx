@@ -1,9 +1,9 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
-import { useMemo, useState } from "react";
+import { AnimatePresence, motion, Reorder, useDragControls } from "motion/react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useApp } from "@/components/providers";
-import { ArrowRightIcon, CheckIcon, ChevronDownIcon, ChevronUpIcon, RestartIcon, XIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, CheckIcon, ChevronDownIcon, ChevronUpIcon, GripIcon, RestartIcon, XIcon } from "@/components/ui/icons";
 import { ProgressRing } from "@/components/ui/ProgressRing";
 import type { QuizQuestion } from "@/content/types";
 import { btn, cn } from "@/lib/cn";
@@ -373,6 +373,45 @@ function MultiBody({ q, status, onFinish }: BodyProps<Extract<QuizQuestion, { ty
   );
 }
 
+/**
+ * A draggable row. Mouse: drag it from anywhere except the buttons. Touch: only from the handle, so swiping over the list
+ * still scrolls the page. Keyboard and screen readers use the up/down buttons, so the row itself is not focusable.
+ */
+function OrderRow({ item, index, state, children }: { item: string; index: number; state: "idle" | "correct" | "wrong"; children?: ReactNode }) {
+  const controls = useDragControls();
+  const draggable = state === "idle";
+
+  return (
+    <Reorder.Item
+      value={item}
+      drag={draggable ? "y" : false}
+      dragListener={false}
+      dragControls={controls}
+      tabIndex={undefined}
+      whileDrag={{ scale: 1.02 }}
+      onPointerDown={e => {
+        if (draggable && e.pointerType === "mouse" && !(e.target as Element).closest("button, [data-drag-handle]")) controls.start(e);
+      }}
+      // Only colours may use CSS transitions here: a transition on transform makes the row lag behind the pointer.
+      className={cn(optionClass(state), "relative py-2 pr-2 transition-colors!", draggable && "cursor-grab select-none active:cursor-grabbing")}
+    >
+      <span
+        data-drag-handle
+        aria-hidden="true"
+        className={cn("-my-2 -ml-4 flex shrink-0 items-center gap-1.5 self-stretch pl-3", draggable && "touch-none")}
+        onPointerDown={e => {
+          if (draggable) controls.start(e);
+        }}
+      >
+        {draggable ? <GripIcon size={18} className="text-muted" /> : null}
+        <span className="grid size-8 place-items-center rounded-full bg-surface font-bold text-accent">{index + 1}</span>
+      </span>
+      <span className="flex-1">{item}</span>
+      {children}
+    </Reorder.Item>
+  );
+}
+
 function OrderBody({ q, status, onFinish }: BodyProps<Extract<QuizQuestion, { type: "order" }>>) {
   const { t } = useApp();
   const initial = useMemo(() => {
@@ -395,15 +434,11 @@ function OrderBody({ q, status, onFinish }: BodyProps<Extract<QuizQuestion, { ty
 
   return (
     <>
-      <ol className="grid gap-2.5" aria-label={t.quiz.orderHint}>
+      <Reorder.Group as="ol" axis="y" values={items} onReorder={setItems} className="grid gap-2.5" aria-label={t.quiz.orderHint}>
         {items.map((item, i) => {
           const ok = answered && item === q.items[i];
           return (
-            <motion.li layout key={item} className={cn(optionClass(answered ? (ok ? "correct" : "wrong") : "idle"), "py-2 pr-2")}>
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface font-bold text-accent" aria-hidden="true">
-                {i + 1}
-              </span>
-              <span className="flex-1">{item}</span>
+            <OrderRow key={item} item={item} index={i} state={answered ? (ok ? "correct" : "wrong") : "idle"}>
               {!answered ? (
                 <span className="flex shrink-0 flex-col gap-1">
                   <button
@@ -426,10 +461,10 @@ function OrderBody({ q, status, onFinish }: BodyProps<Extract<QuizQuestion, { ty
                   </button>
                 </span>
               ) : null}
-            </motion.li>
+            </OrderRow>
           );
         })}
-      </ol>
+      </Reorder.Group>
       {answered && status === "wrong" ? (
         <p className="mt-3 text-sm text-muted">
           Правильно: {q.items.map((x, i) => `${i + 1}) ${x}`).join("  ")}

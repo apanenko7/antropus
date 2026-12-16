@@ -5,7 +5,7 @@ Steps to turn the deployed site into a Google Play app (ADR-0010). Not done yet:
 ## Already in the repo
 
 - `app/manifest.ts` → `/manifest.webmanifest` (name, colours, start URL `/uk`, icons)
-- `public/icons/` → 192/512 icons, a maskable 512 icon, the Apple touch icon (`pnpm icons` regenerates them from `app/icon.svg`)
+- `public/icons/` → 192/512 icons, a maskable 512 icon, the Apple touch icon; `public/favicon.ico` for browser tabs (`pnpm icons` regenerates them from `app/icon.svg`)
 - `/.well-known/assetlinks.json` → `app/api/assetlinks/route.ts`, filled from `ANDROID_PACKAGE_NAME` and `ANDROID_SHA256_CERT_FINGERPRINTS`
 - Privacy policy `/uk/privacy`, account deletion in Profile, the Anthropic notice in the footer
 - Store graphics and Play Console answers: `docs/store/`
